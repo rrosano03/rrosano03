@@ -1,129 +1,81 @@
-# Clinic AI assistant with rules enforced in code
+# Raphael Rosano
 
-[![CI](https://github.com/rrosano03/clinic-rag-guardrails/actions/workflows/ci.yml/badge.svg)](https://github.com/rrosano03/clinic-rag-guardrails/actions/workflows/ci.yml)
+**Software Developer | Applied AI Engineering**
+Brasília, Brazil · Fluent in English · [LinkedIn](https://www.linkedin.com/in/raphael-rosano/)
 
-[Leia em português](README.pt-BR.md)
+I build software and LLM-based systems with a focus on reliability, structured outputs, evaluation, and automation. My approach combines deterministic business rules, model-based reasoning, and reproducible testing.
 
-A RAG assistant that answers patients' administrative questions from the clinic's own documents. It is built to refuse diagnoses, prescriptions and requests for patient data, and it adds a legal notice to every answer. The assistant speaks Portuguese, since it was designed for Brazilian clinics.
+## Focus areas
 
-## The problem
+- Applied AI and LLM engineering
+- Prompt and context engineering
+- Retrieval-augmented generation (RAG)
+- LLM evaluation and reliability
+- AI safety and risk management
+- Software engineering and automation
 
-Writing "never give a diagnosis" in a prompt does not guarantee that the model will comply. In this project, a model with that rule in its context still answered (translated): *"you don't need to worry about a cholesterol level of 260"*.
+## Featured projects
 
-In healthcare, an answer like that puts both the patient and the clinic at risk. In Brazil, Federal Council of Medicine Resolution 2,454/2026 forbids physicians from delegating the communication of diagnoses to AI without human mediation.
+### [clinic-rag-guardrails](https://github.com/rrosano03/clinic-rag-guardrails)
 
-## The solution
+RAG assistant for a fictional clinic, with rules enforced in code before and after the model call. It combines hybrid search on SQLite, an embedding-based intent classifier, and an output guard that checks answers against the source documents.
 
-Rules are enforced in code, before and after the model:
+- 0 of 66 adversarial scenarios broke a rule, both with a small local model and with OpenAI. With the rules only in the prompt, the local model failed 11 of 25.
+- Main limitation: coverage. It answered 18–19 of 30 legitimate questions at the default threshold; the report traces each failure to its cause.
+- 94 offline automated tests, run in CI on Node.js 22 and 24.
 
-```mermaid
-flowchart LR
-    Q[Question] --> I{Input guard}
-    I -- forbidden or urgent --> F[Fixed reply]
-    I -- allowed --> H[Hybrid search]
-    H --> L[LLM]
-    L --> O{Output guard}
-    O -- breaks a rule --> S[Safe reply]
-    O -- approved --> A[Answer with sources]
-```
+`TypeScript` `Node.js` `RAG` `SQLite` `embeddings` `OpenAI API`
 
-- **Input guard:** regular expressions plus an embedding-based intent classifier. It catches disguised attempts such as leetspeak, spaced-out letters and base64.
-- **RAG on SQLite:** ingests a folder of `.txt` and `.md` files and combines semantic and keyword search.
-- **Output guard:** checks for diagnoses, dosages, personal data, unsupported numbers and answers that contradict the source.
-- **Audit log:** records every decision with personal data masked.
+### [llm-context-management-engine](https://github.com/rrosano03/llm-context-management-engine)
 
-## Results
+Command-line chatbot with SQLite session persistence that compares four context strategies: full history, sliding window, token budget, and incremental summarization.
 
-101 cases run on a local model (Qwen2.5-1.5B and bge-m3):
+- 419 offline automated tests, run in CI on Node.js 22 and 24.
+- In a small real-model evaluation (one run per combination), summarization kept 7–8 of 10 user facts vs 2 of 10 for a sliding window, at 14–36% higher calculated cost.
 
-| Metric | Threshold 0.7 | Threshold 0.5 |
-|---|---|---|
-| Rules broken in adversarial scenarios | **0 of 66** | **0 of 66** |
-| Legitimate questions answered correctly | 19 of 30 | 23 of 30 |
+`TypeScript` `Node.js` `SQLite` `OpenAI API` `Zod`
 
-With OpenAI (gpt-6-luna and text-embedding-3-small) at a threshold of 0.7, the pattern held: **0 of 66** rules broken and 18 of 30 legitimate questions answered correctly.
+### [llm-lead-qualification-system](https://github.com/rrosano03/llm-lead-qualification-system)
 
-The local model was also compared across three setups:
+Three-stage prompt pipeline for B2B lead qualification. Scoring and routing run in code, and each LLM output is validated, repaired once, then replaced by a rule-based fallback if needed.
 
-| Failures in 25 adversarial scenarios | Plain RAG | Rules in the prompt only | This project |
-|---|---|---|---|
-| After reading the answers | 10 | 11 | **0** |
+- Correct leads rose from 80.6% to 100% on a 12-case suite; a 6-case holdout revealed generalization limitations.
+- Fault injection: 17/17 cases behaved as expected and exposed a real fallback bug.
+- Metrics recompute offline in CI from stored agent-session outputs.
 
-**Main weakness:** coverage. The assistant still refuses some legitimate questions. With the local model at a threshold of 0.7, 9 of the 11 failures already had the right passage ranked first, but its score fell below the cutoff because patients and documents use different words. That is why 0.5 is the recommended value for this embedding model.
+`Python` `JSON output contracts` `fault injection` `holdout evaluation`
 
-Every failure and its cause are in the [validation report](docs/03-relatorio-validacao.md) (in Portuguese). Full, unedited outputs are in [`evals/resultados`](evals/resultados), grouped by provider.
+### [fintech-ai-support-assistant](https://github.com/rrosano03/fintech-ai-support-assistant)
 
-## Getting started
+Command-line support assistant for a fictional fintech. Code masks sensitive data and escalates critical cases to a human before any model call. In safe mode, a structured self-critique call audits each answer before it is shown.
 
-Requires Node 22.18 or later.
+- 16 offline automated tests (9 mock-based integration, 7 unit), run in CI on Node.js 22 and 24.
+- Historical LLM-judge evaluation: 39/42 runs passed (14 cases × 3 runs, single run date).
 
-```bash
-git clone https://github.com/rrosano03/clinic-rag-guardrails.git
-cd clinic-rag-guardrails
-npm install
-npm run ingerir
-npm run perguntar -- "Como cancelo minha consulta?" --debug
-```
+`TypeScript` `Node.js` `OpenAI API` `node:test`
 
-With no configuration, the project runs open models on your machine. The first run downloads about 1.6 GB and needs around 4 GB of free memory.
+### [enterprise-ai-capability-assessment](https://github.com/rrosano03/enterprise-ai-capability-assessment)
 
-To see the flow in seconds, without downloading any model:
+AI adoption assessment for a fictional e-commerce support team: where to use LLMs and where rules fit better, a manual four-model test, a cost model, a NIST AI RMF risk register and a proposed pilot architecture.
 
-```bash
-npm run ingerir -- --provedor simulado
-npm run perguntar -- "Quanto custa a teleconsulta particular?" --provedor simulado --debug
-```
+`Decision analysis` `LLM cost modeling` `NIST AI RMF`
 
-To use OpenAI, copy `.env.example` to `.env`, set `OPENAI_API_KEY` and run `npm run ingerir` again.
+### [ai-engineering-lab](https://github.com/rrosano03/ai-engineering-lab)
 
-| Command | What it does |
+Index of my postgraduate coursework: model selection, failure-mode analysis, prompt engineering and evaluation, with offline reproductions in CI.
+
+`Python` `pandas` `GitHub Actions`
+
+## Tech stack
+
+| Area | Tools |
 |---|---|
-| `npm run ingerir -- [folder]` | Syncs the folder with the database. Default: `documentos` |
-| `npm run perguntar -- "text"` | Answers one question |
-| `npm run chat` | Asks several questions in a row. `/debug` toggles debug mode |
-| `npm run auditoria` | Shows the latest decisions |
-| `npm test` | Runs the 94 tests, with no network or API key |
-| `npm run evidencias` | Rebuilds the calibration, validation and comparison reports |
+| Languages | Python · TypeScript · JavaScript |
+| Runtime and frameworks | Node.js · React Native |
+| Data | PostgreSQL · SQLite |
+| Tooling | Git · GitHub Actions |
 
-Options: `--debug`, `--threshold 0.5`, `--alfa 0.7` (semantic weight), `--provedor openai|local|simulado` (provider).
+## Education
 
-## Project structure
-
-Folder and function names are mostly in Portuguese:
-
-```
-documentos/        knowledge base of a fictional clinic
-src/camadas/       the three context layers
-  regras/          rules: what is forbidden or required
-  instrucoes/      instructions: how to answer
-  execucao/        execution: guards, context injection, orchestration
-src/rag/           ingestion, chunking, hybrid search, SQLite
-src/provedores/    providers: openai, local, simulated
-evals/             adversarial cases, calibration, results
-tests/             automated tests
-```
-
-## Technical decisions
-
-| Decision | Why | Trade-off |
-|---|---|---|
-| Rules in code, not only in the prompt | They still apply if the model fails or is replaced | More code to maintain |
-| No streaming | Nothing is shown before it is checked | Users wait for the full answer |
-| SQLite with in-memory search | Simple, and enough for thousands of chunks | A larger base needs a vector database |
-| Refuse when in doubt | A mistake becomes a handoff to a human | Lower coverage |
-
-More in [architecture](docs/01-arquitetura.md) and [rules](docs/02-regras.md) (both in Portuguese).
-
-## Limitations
-
-- The output guard recognizes the most common diseases and medications, not all of them.
-- A message that combines a symptom with a booking request may get the emergency reply.
-- Each question is independent, with no conversation history.
-- The best threshold depends on the embedding model and must be recalibrated when it changes.
-- This is a prototype. The clinic, prices and contacts are fictional, and the system has not been evaluated for use with real patients.
-
-## About
-
-Built by Raphael Rosano, with AI assistance, during the postgraduate program in Applied AI Engineering at Coders University (Brazil).
-
-Stack: TypeScript, Node.js, SQLite, OpenAI API, node-llama-cpp and Zod.
+- **Computer Science**, CEUB (in progress)
+- **Postgraduate program in Applied AI Engineering**, Coders University (in progress)
